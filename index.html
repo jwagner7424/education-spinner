@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Save the World Challenge Spinner</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #111827, #1f2937);
+        color: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        min-height: 100vh;
+        padding: 20px;
+    }
+
+    h1 {
+        margin-bottom: 5px;
+        font-size: 2.5rem;
+        text-align: center;
+    }
+
+    p {
+        margin-top: 0;
+        opacity: 0.8;
+        text-align: center;
+    }
+
+    .container {
+        display: flex;
+        gap: 40px;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 30px;
+    }
+
+    .wheel-wrapper {
+        position: relative;
+    }
+
+    canvas {
+        background: white;
+        border-radius: 50%;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+
+    .pointer {
+        width: 0;
+        height: 0;
+        border-left: 20px solid transparent;
+        border-right: 20px solid transparent;
+        border-top: 40px solid #ef4444;
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        top: -10px;
+        z-index: 10;
+    }
+
+    button {
+        margin-top: 30px;
+        padding: 15px 30px;
+        font-size: 1.2rem;
+        border: none;
+        border-radius: 12px;
+        background: #3b82f6;
+        color: white;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    button:hover {
+        background: #2563eb;
+    }
+
+    .results {
+        margin-top: 30px;
+        background: rgba(255,255,255,0.1);
+        padding: 20px;
+        border-radius: 16px;
+        width: 80%;
+        max-width: 900px;
+        text-align: center;
+    }
+
+    .result-item {
+        margin: 10px 0;
+        font-size: 1.3rem;
+    }
+
+    .challenge {
+        margin-top: 20px;
+        font-size: 1.4rem;
+        font-weight: bold;
+        color: #facc15;
+    }
+</style>
+</head>
+<body>
+
+<h1>🌍 Save the World Challenge</h1>
+<p>Spin to generate a random object + educational challenge!</p>
+
+<div class="container">
+
+    <div class="wheel-wrapper">
+        <div class="pointer"></div>
+        <canvas id="objectWheel" width="400" height="400"></canvas>
+    </div>
+
+    <div class="wheel-wrapper">
+        <div class="pointer"></div>
+        <canvas id="issueWheel" width="400" height="400"></canvas>
+    </div>
+
+</div>
+
+<button onclick="spinWheels()">SPIN THE WHEELS</button>
+
+<div class="results">
+    <div class="result-item" id="objectResult">Object: ---</div>
+    <div class="result-item" id="issueResult">Issue: ---</div>
+
+    <div class="challenge" id="challengeText">
+        Your challenge will appear here...
+    </div>
+</div>
+
+<script>
+const objects = [
+    "Pool Noodle",
+    "Rubber Duck",
+    "Cardboard Tube",
+    "Umbrella",
+    "Slinky",
+    "Tennis Ball",
+    "Sticky Notes",
+    "Plastic Spoon",
+    "LED Light",
+    "Backpack",
+    "Hula Hoop",
+    "Bubble Wrap",
+    "Paper Clip",
+    "Coffee Filter",
+    "Velcro",
+    "Toy Car"
+];
+
+const issues = [
+    "Student Engagement",
+    "Mental Health",
+    "AI & Academic Integrity",
+    "Equity & Access",
+    "Outdated Curriculum",
+    "Teacher Burnout",
+    "Standardized Testing",
+    "Digital Distraction",
+    "Future Workforce Skills",
+    "Student Belonging",
+    "Special Education Support",
+    "School Funding",
+    "Creativity Decline",
+    "Behavior Challenges",
+    "Media Literacy",
+    "Personalized Learning"
+];
+
+function drawWheel(canvasId, items, rotation = 0) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext("2d");
+
+    const size = canvas.width;
+    const center = size / 2;
+    const radius = center;
+
+    ctx.clearRect(0, 0, size, size);
+
+    const angleStep = (2 * Math.PI) / items.length;
+
+    items.forEach((item, i) => {
+        const startAngle = i * angleStep + rotation;
+        const endAngle = startAngle + angleStep;
+
+        // Draw slice
+        ctx.beginPath();
+        ctx.moveTo(center, center);
+        ctx.arc(center, center, radius, startAngle, endAngle);
+        ctx.closePath();
+
+        ctx.fillStyle = `hsl(${i * 360 / items.length}, 70%, 60%)`;
+        ctx.fill();
+
+        // Draw text
+        ctx.save();
+        ctx.translate(center, center);
+        ctx.rotate(startAngle + angleStep / 2);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "white";
+        ctx.font = "bold 14px Arial";
+
+        ctx.fillText(item, radius - 15, 5);
+
+        ctx.restore();
+    });
+}
+
+drawWheel("objectWheel", objects);
+drawWheel("issueWheel", issues);
+
+let spinning = false;
+
+function spinWheels() {
+    if (spinning) return;
+
+    spinning = true;
+
+    let objectRotation = 0;
+    let issueRotation = 0;
+
+    const objectTarget = Math.random() * 360 + 1800;
+    const issueTarget = Math.random() * 360 + 1800;
+
+    const duration = 4000;
+    const start = performance.now();
+
+    function animate(now) {
+        const elapsed = now - start;
+        const progress = Math.min(elapsed / duration, 1);
+
+        const easeOut = 1 - Math.pow(1 - progress, 3);
+
+        objectRotation = (objectTarget * easeOut) * Math.PI / 180;
+        issueRotation = (issueTarget * easeOut) * Math.PI / 180;
+
+        drawWheel("objectWheel", objects, objectRotation);
+        drawWheel("issueWheel", issues, issueRotation);
+
+        if (progress < 1) {
+            requestAnimationFrame(animate);
+        } else {
+
+            const objectIndex = getSelectedIndex(objects, objectRotation);
+            const issueIndex = getSelectedIndex(issues, issueRotation);
+
+            const chosenObject = objects[objectIndex];
+            const chosenIssue = issues[issueIndex];
+
+            document.getElementById("objectResult").innerHTML =
+                `Object: <strong>${chosenObject}</strong>`;
+
+            document.getElementById("issueResult").innerHTML =
+                `Issue: <strong>${chosenIssue}</strong>`;
+
+            document.getElementById("challengeText").innerHTML =
+                `Design a solution for <strong>${chosenIssue}</strong> using a <strong>${chosenObject}</strong>.`;
+
+            spinning = false;
+        }
+    }
+
+    requestAnimationFrame(animate);
+}
+
+// FIXED selection logic
+function getSelectedIndex(items, rotation) {
+
+    const slice = 360 / items.length;
+
+    // Convert radians to degrees
+    let degrees = rotation * 180 / Math.PI;
+
+    // Normalize angle
+    degrees = degrees % 360;
+
+    // Account for pointer at top
+    const adjustedDegrees = (270 - degrees + 360) % 360;
+
+    return Math.floor(adjustedDegrees / slice);
+}
+</script>
+
+</body>
+</html>
